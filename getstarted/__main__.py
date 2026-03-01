@@ -62,6 +62,13 @@ def get_available_skills() -> Dict[str, str]:
     return skills
 
 
+def get_installed_skills() -> Set[str]:
+    skills_dir = Path.cwd() / ".agents" / "skills"
+    if not skills_dir.exists():
+        return set()
+    return {d.name for d in skills_dir.iterdir() if d.is_dir()}
+
+
 def read_txtar(path: Path) -> Dict[str, str]:
     if not path.exists():
         return {}
@@ -155,6 +162,7 @@ async def write_files(files: Dict[str, str]) -> None:
 def interactive_menu() -> tuple[Optional[str], Set[str]]:
     layouts = get_available_layouts()
     skills = get_available_skills()
+    installed_skills = get_installed_skills()
 
     layout_options = ["none"] + layouts
 
@@ -181,6 +189,13 @@ def interactive_menu() -> tuple[Optional[str], Set[str]]:
         selected_layout = layout_answers["layout"]
 
     if skills:
+        if installed_skills >= set(skills.keys()):
+            rprint("[dim]All available skills are already installed:[/dim]")
+            for skill in sorted(installed_skills):
+                description = skills.get(skill, skill)
+                rprint(f"  - {skill} - {description}")
+            sys.exit(0)
+        
         rprint()
         skill_choices = [(f"{skill} - {description}", skill) for skill, description in skills.items()]
         skill_questions = [
@@ -188,6 +203,7 @@ def interactive_menu() -> tuple[Optional[str], Set[str]]:
                 "skills",
                 message="Choose skills (optional)",
                 choices=skill_choices,
+                default=list(installed_skills & set(skills.keys())),
             )
         ]
         skill_answers = inquirer.prompt(skill_questions)

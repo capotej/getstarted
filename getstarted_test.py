@@ -10,9 +10,11 @@ from getstarted.__main__ import (
     get_module_root,
     get_available_layouts,
     get_available_skills,
+    get_installed_skills,
     read_txtar,
     write_files,
     main_async,
+    interactive_menu,
 )
 
 
@@ -45,6 +47,59 @@ def test_get_available_skills():
     assert "changelog" in skills
     assert "Use `uv`" in skills["uv"]
     assert "changelogs" in skills["changelog"]
+
+
+def test_get_installed_skills_none(test_dir):
+    installed = get_installed_skills()
+    assert isinstance(installed, set)
+    assert len(installed) == 0
+
+
+def test_get_installed_skills_some(test_dir):
+    Path(".agents").mkdir()
+    Path(".agents/skills").mkdir()
+    Path(".agents/skills/uv").mkdir()
+    Path(".agents/skills/changelog").mkdir()
+    Path(".agents/skills/commit").mkdir()
+
+    installed = get_installed_skills()
+    assert isinstance(installed, set)
+    assert len(installed) == 3
+    assert "uv" in installed
+    assert "changelog" in installed
+    assert "commit" in installed
+
+
+def test_get_installed_skills_partial(test_dir):
+    Path(".agents").mkdir()
+    Path(".agents/skills").mkdir()
+    Path(".agents/skills/uv").mkdir()
+    Path(".agents/skills/empty_dir.txt").write_text("not a directory")
+
+    installed = get_installed_skills()
+    assert isinstance(installed, set)
+    assert len(installed) == 1
+    assert "uv" in installed
+    assert "empty_dir.txt" not in installed
+
+
+def test_interactive_menu_all_skills_installed(test_dir):
+    Path(".agents").mkdir()
+    Path(".agents/skills").mkdir()
+    Path(".agents/skills/uv").mkdir()
+    Path(".agents/skills/changelog").mkdir()
+    Path(".agents/skills/commit").mkdir()
+
+    with patch("getstarted.__main__.inquirer.prompt") as mock_prompt:
+        mock_prompt.return_value = {"layout": "none"}
+
+        with patch("getstarted.__main__.rprint") as mock_print:
+            with pytest.raises(SystemExit) as exc_info:
+                interactive_menu()
+
+    assert exc_info.value.code == 0
+    assert mock_prompt.call_count == 1
+    assert mock_print.call_count >= 4
 
 
 def test_read_txtar_existing():
