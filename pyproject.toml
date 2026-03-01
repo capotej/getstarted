@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "getstarted"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "rich>=13.0.0",
+    "inquirer>=3.0.0",
+    "aiofiles>=24.0.0",
+]
+
+[project.scripts]
+getstarted = "getstarted:main"
+
+[tool.setuptools.packages.find]
+include = ["getstarted*", "txtar*"]
+
+[tool.uv.workspace]
+members = ["hi"]
+
+
+[dependency-groups]
+dev = [
+    "ty>=0.0.19",
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+]
